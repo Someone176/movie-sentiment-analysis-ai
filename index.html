@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Final Project - Sentiment Analysis</title>
+  <script src="https://unpkg.com/brain.js"></script>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(to right, #1f4037, #99f2c8);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      background: white;
+      width: 550px;
+      margin: 80px auto;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    p {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 25px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      resize: none;
+      font-size: 14px;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px 25px;
+      background-color: #1f4037;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #14532d;
+    }
+
+    #result {
+      margin-top: 25px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Sentiment Analysis System</h1>
+
+  <p>
+    Write your opinion about the movie to predict your experience.
+    The system will classify it as Positive or Negative.
+  </p>
+
+  <textarea id="inputText" placeholder="Enter movie review..."></textarea>
+  <br>
+  <button onclick="predict()">Predict</button>
+
+  <h2 id="result"></h2>
+</div>
+
+<script>
+
+const positiveWords = ["good","great","amazing","love","excellent","wonderful","best","fantastic","brilliant","incredible"];
+const negativeWords = ["bad","worst","awful","boring","hate","terrible","poor","waste","disappointing","horrible"];
+
+function extractFeatures(text) {
+  text = text.toLowerCase();
+  const words = text.split(/\s+/).filter(w => w.length > 2);
+
+  let pos = 0;
+  let neg = 0;
+
+  words.forEach(word => {
+    if (positiveWords.includes(word)) pos++;
+    if (negativeWords.includes(word)) neg++;
+  });
+
+  const totalWords = words.length || 1;
+
+  return {
+    positiveRatio: pos / totalWords,
+    negativeRatio: neg / totalWords,
+    wordCount: totalWords / 100,
+    uniqueWords: new Set(words).size / totalWords
+  };
+}
+
+const net = new brain.NeuralNetwork({
+  hiddenLayers: [6]
+});
+
+const trainingData = [
+  { input: extractFeatures("this movie was amazing and wonderful"), output: { positive: 1, negative: 0 } },
+  { input: extractFeatures("i love this fantastic film"), output: { positive: 1, negative: 0 } },
+  { input: extractFeatures("great story and excellent acting"), output: { positive: 1, negative: 0 } },
+
+  { input: extractFeatures("worst movie ever made"), output: { positive: 0, negative: 1 } },
+  { input: extractFeatures("this film was terrible and boring"), output: { positive: 0, negative: 1 } },
+  { input: extractFeatures("complete waste of time"), output: { positive: 0, negative: 1 } }
+];
+
+net.train(trainingData, {
+  iterations: 2000,
+  errorThresh: 0.005,
+  log: false
+});
+
+function predict() {
+  const text = document.getElementById("inputText").value;
+
+  if (!text.trim()) {
+    document.getElementById("result").innerText = "Please enter a review first.";
+    return;
+  }
+
+  const features = extractFeatures(text);
+  const output = net.run(features);
+
+  const positiveScore = output.positive || 0;
+  const negativeScore = output.negative || 0;
+
+  if (positiveScore > negativeScore) {
+    document.getElementById("result").innerText =
+      "Prediction: Positive (" + (positiveScore * 100).toFixed(1) + "% confidence)";
+  } else {
+    document.getElementById("result").innerText =
+      "Prediction: Negative (" + (negativeScore * 100).toFixed(1) + "% confidence)";
+  }
+}
+
+</script>
+
+</body>
+</html>
